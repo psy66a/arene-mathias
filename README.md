@@ -1,0 +1,26 @@
+## Lancer le projet
+cd solo
+npm install
+npm run dev
+
+## Composant <score-board>
+affiche le score du joueur sous la forme "Score : 12"
+
+### Attributs
+value : affiche le score
+label : c'est le texte avant le score
+
+### Propriétés
+value permet de lire ou changer le score en JS, ça met à jour l'attribut
+
+### Slots
+aucun
+
+### Événements
+aucun
+
+### Exemple
+<score-board label="Score" value="0"></score-board>
+
+const board = document.querySelector('score-board')!
+board.value = 5
