@@ -1,5 +1,11 @@
 ## Lancer le projet
+rendu A :
 cd solo
+npm install
+npm run dev
+
+rendu B :
+cd react
 npm install
 npm run dev
 

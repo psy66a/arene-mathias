@@ -1,62 +1,24 @@
-import { useState } from 'react'
+import { useReducer } from 'react'
+import { GameScene } from './components/GameScene.tsx'
+import { LobbyScreen } from './components/LobbyScreen.tsx'
+import { OverScreen } from './components/OverScreen.tsx'
+import { SessionContext, initialSession, sessionReducer } from './state/session.ts'
 
-// 1. Définir les informations que reçoit Bonjour
-type Props = {
-  readonly name: string
-}
-
-// 2. Créer notre composant Bonjour
-function Bonjour({name}: Props) {
-  return <p>Bonjour {name}</p>
-}
-
-type CompteurProps = {
-  readonly count: number
-  readonly onIncrement: () => void
-  readonly onReset: () => void
-}
-
-function Compteur({ count, onIncrement, onReset }: CompteurProps) {
-  return (
-    <div>
-      <p>Compteur : {count}</p>
-
-      <button onClick={onIncrement}>
-        +1
-      </button>
-
-      <button onClick={onReset}>
-        Réinitialiser
-      </button>
-    </div>
-  )
-}
-
-type ScoreBoardProps = {
-  readonly value: number
-  readonly label?: string
-}
-
-function ScoreBoard({ value, label = 'Score' }: ScoreBoardProps) {
-  return <div>{label} : {value}</div>
-}
-
-// 3. Afficher Bonjour deux fois dans App
-export default function App() {
-  const [count, setCount] = useState(0)
+export function App() {
+  const [session, dispatch] = useReducer(sessionReducer, initialSession)
 
   return (
-    <>
-      <Bonjour name="Ada" />
-      <Bonjour name="Linus" />
-
-      <Compteur
-        count={count}
-        onIncrement={() => setCount(count + 1)}
-        onReset={() => setCount(0)}
-      />
-
-      <ScoreBoard value={count} />
-    </>
+    <SessionContext value={{ session, dispatch }}>
+      <h1>Arène</h1>
+      {session.screen === 'lobby' && <LobbyScreen />}
+      {session.screen === 'playing' && (
+        <GameScene
+          level={session.level}
+          players={session.players}
+          onOver={(final) => dispatch({ type: 'finish', final })}
+        />
+      )}
+      {session.screen === 'over' && <OverScreen session={session} />}
+    </SessionContext>
   )
 }
