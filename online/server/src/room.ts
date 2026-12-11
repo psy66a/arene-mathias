@@ -2,7 +2,7 @@
 // La partie est le moteur de la S1, exécuté ici à tick fixe : createState + step, rien d'autre.
 
 import { createState, step, withTargets } from '../../shared/src/engine/rules.ts'
-import type { Direction, GameState } from '../../shared/src/engine/types.ts'
+import type { Direction, GameState, PlayerSetup } from '../../shared/src/engine/types.ts'
 import type { ClientMessage, Presence, ServerMessage } from '../../shared/src/protocol.ts'
 import type { LevelStore } from './levels.ts'
 
@@ -98,40 +98,59 @@ export class Room {
         this.broadcastPresence()
         return
       case 'start':
-        // ACTIVITÉ S9 :
-        //   - si `id` n'est pas l'hôte (this.hostId) : sendTo(id, { type: 'error', message: "Seul l'hôte peut lancer la partie" })
-        //   - si un membre n'est pas prêt : sendTo(id, { type: 'error', message: 'Tout le monde doit être prêt' })
-        //   - sinon this.startGame(message.levelFile)
-        return //void todo('start', message, this.hostId, this.startGame)
+        if (id !== this.hostId) {
+          this.sendTo(id, { type: 'error', message: "Seul l'hôte peut lancer la partie" })
+          return
+        }
+        if ([...this.members.values()].some((m) => !m.ready)) {
+          this.sendTo(id, { type: 'error', message: 'Tout le monde doit être prêt' })
+          return
+        }
+        this.startGame(message.levelFile)
+        return
       case 'turn':
-        // ACTIVITÉ S9 : mémoriser la direction demandée pour le prochain tick (this.inputs[id] = ...)
-        return //void todo('turn', message, this.inputs)
+        this.inputs[id] = message.direction
+        return
     }
   }
 
   /**
    * ACTIVITÉ S9 : lancer une partie.
-   *   1. const level = this.levels.get(levelFile) ; si undefined → broadcast error « Niveau inconnu : … »
-   *   2. this.stopGame() (au cas où)
-   *   3. les PlayerSetup (type à importer depuis shared/src/engine/types.ts) à partir des membres ({ id, name, color })
-   *   4. this.state = withTargets({ ...createState(level, setups), status: 'running' }, this.random)
    *   5. this.inputs = {} ; diffuser { type: 'state', state } ; this.timer = setInterval(() => this.tick(), this.tickMs)
    * Le moteur est celui de la S1 : createState et withTargets viennent de shared/src/engine/rules.ts.
    */
   private startGame(levelFile: string): void {
-    todo('startGame', levelFile, createState, withTargets, this.random, this.timer, this.tickMs)
+    
+    const level = this.levels.get(levelFile) 
+    
+    if (level === undefined) { 
+      this.broadcast({ type: 'error', message: `Niveau inconnu : ${levelFile}` })
+      return
+    }
+    this.stopGame()
+
+    const setups: PlayerSetup[] = [...this.members.values()].map(({ id, name, color }) => ({ id, name, color }))
+    this.state = withTargets({ ...createState(level, setups), status: 'running' }, this.random)
+    this.inputs = {} 
+    this.broadcast({ type: 'state', state : this.state }) 
+    this.timer = setInterval(() => this.tick(), this.tickMs)
   }
 
-  /**
-   * ACTIVITÉ S9 : un tick serveur. Mêmes règles que le client solo, mais c'est ici que l'état fait foi.
-   *   1. si this.state est null ou n'est pas 'running' : rien
-   *   2. this.state = step(this.state, this.inputs, this.random) ; this.inputs = {}
-   *   3. diffuser { type: 'state', state }
-   *   4. si status === 'over' : diffuser { type: 'over', state }, stopGame(), remettre ready à false pour tous,
-   *      rediffuser la présence
-   */
   tick(): void {
-    todo('tick', step)
+    if (this.state === null || this.state.status !== 'running') {
+      return
+    }
+
+    this.state = step(this.state, this.inputs, this.random)
+    this.inputs = {}
+    this.broadcast({ type: 'state', state : this.state })
+
+    if (this.state.status === 'over') {
+      this.broadcast({ type: 'over', state : this.state })
+      this.stopGame()
+      for (const member of this.members.values()) member.ready = false
+      this.broadcastPresence()
+    }
   }
 
   private stopGame(): void {
