@@ -9,6 +9,12 @@ cd react
 npm install
 npm run dev
 
+rendu C :
+ouvrir deux terminaux
+cd online
+npm install
+npm run dev:server / npm run dev:client
+
 ## Composant <score-board>
 affiche le score du joueur sous la forme "Score : 12"
 

@@ -47,3 +47,37 @@ jeté : le nom "Spirale" proposé pour le 4e niveau
 
 #### Un cas où elle s'est trompée
 Dans "GameScene", elle a écrit "draw()" sans argument, alors que "draw" attendait l'état du jeu. TypeScript l'a signalé avec l'erreur "Expected 1 arguments, but got 0" et j'ai corrigé en "draw(game.snapshot)".
+
+
+
+
+
+
+
+## Rendu C
+
+### Ce qui a été fait
+le serveur "room.ts" : le chat, "ready" et "cursor" qui mettent à jour la présence, puis "start", "startGame", "tick" et "turn" pour la partie
+le hook "useWebSocket" : la connexion, la validation des messages avec "parseServerMessage", le nettoyage et la reconnexion (1 s, 2 s, 4 s, 8 s max)
+le "OnlineGame" : les trois effets : créer le renderer, dessiner à chaque état et brancher le clavier.
+le déploiement sur Render : https://arene-mathias.onrender.com
+
+### Un blocage et sa solution
+Quand je testais le chat le serveur plantait et la salle repassait à 0 joueur. Les cas ready et cursor de room.ts appelaient encore "todo" et le client envoyait un message "cursor" dès qu'on bougeait la souris. J'ai écrit les deux cas (mettre à jour le membre puis "broadcastPresence()") et le serveur ne plantait plus.
+
+
+#### Ce qui a été produit par l'IA
+Comme pour les autres rendus mais c'est le rendu où j'ai le + écrit de moi-même le code et j'ai beaucoup + compris que pour le rendu B
+
+#### Ce que j'ai gardé, modifié ou jeté
+Quand je testais le chat, le serveur plantait et la salle repassait à "0 joueur". Les cas "ready" et "cursor" de "room.ts" appelaient encore "todo", qui lève une erreur, et le client envoie un message "cursor" dès qu'on bouge la souris. J'ai écrit ces deux cas (mettre à jour le membre puis "broadcastPresence()") et le serveur ne plante plus.
+
+#### Un cas où elle s'est trompée
+Pour la reconnexion, elle m'a dit de remplacer tout le "useEffect" "jusqu'à }, [])". Mais la fonction "send" juste en dessous finit aussi par "}, [])", donc je l'ai supprimée sans faire exprès et "return { status, send }" était en erreur. J'ai remis "send" à sa place.
+
+
+
+
+
+
+
