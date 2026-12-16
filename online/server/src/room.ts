@@ -24,11 +24,6 @@ export type RoomOptions = {
   readonly now?: () => number
 }
 
-/** Marqueur de travail à faire : lève une erreur explicite. À supprimer une fois la méthode écrite. */
-function todo(name: string, ..._args: unknown[]): never {
-  throw new Error(`TODO : Room.${name} n'est pas encore implémentée`)
-}
-
 let nextMemberId = 1
 
 export class Room {
@@ -110,7 +105,7 @@ export class Room {
         return
       case 'turn':
         this.inputs[id] = message.direction
-        return
+        return  
     }
   }
 
