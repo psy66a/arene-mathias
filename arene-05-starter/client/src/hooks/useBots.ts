@@ -18,8 +18,6 @@ export function useBots(game: Game | null, botIds: readonly string[], settings: 
   const workerRef = useRef<Worker | null>(null)
 
   // ACTIVITÉ S11 (40 min) : un effet dépendant de [game, botIds, settings.mode, settings.depth] :
-  //   0. si game est null ou botIds vide : rien.
-  //   1. mode 'worker' : créer le worker avec new Worker(new URL('../workers/bots.worker.ts', import.meta.url), { type: 'module' }),
   //      le garder dans workerRef ; onmessage(event: MessageEvent<BotResponse>) → pour chaque [id, direction]
   //      de event.data.directions : game.turn(id, direction) ; setElapsed(event.data.elapsedMs).
   //   2. s'abonner à game.events.on('tick', (state) => …) :
@@ -27,12 +25,44 @@ export function useBots(game: Game | null, botIds: readonly string[], settings: 
   //        mode 'main'     → performance.now(), chooseAll(state, botIds, depth), game.turn pour chacun, setElapsed
   //   3. nettoyage : désabonner, worker.terminate(), workerRef.current = null.
   useEffect(() => {
-    void game
-    void botIds
-    void settings
-    void chooseAll
-    void workerRef
-    void setElapsed
+
+    if (game === null || botIds.length === 0) {
+      return
+    }
+
+    let worker: Worker | null = null
+    if (settings.mode === 'worker') {
+      worker = new Worker(new URL('../workers/bots.worker.ts', import.meta.url), { type: 'module' })
+      workerRef.current = worker
+
+      worker.onmessage = (event: MessageEvent<BotResponse>) => {
+      for (const [id, direction] of Object.entries(event.data.directions)) {
+        game.turn(id, direction)
+      }
+        setElapsed(event.data.elapsedMs)
+      }
+    }
+
+        // 2. à chaque tick : demander les directions des bots
+    const unsubscribe = game.events.on('tick', (state) => {
+      if (worker !== null) {
+        worker.postMessage({ type: 'choose', state, botIds, depth: settings.depth, tick: state.tick })
+      } else {
+        const start = performance.now()
+        const directions = chooseAll(state, botIds, settings.depth)
+        for (const [id, direction] of Object.entries(directions)) {
+          game.turn(id, direction)
+        }
+        setElapsed(performance.now() - start)
+      }
+    })
+
+    // 3. nettoyage
+    return () => {
+      unsubscribe()
+      worker?.terminate()
+      workerRef.current = null
+    }
   }, [game, botIds, settings.mode, settings.depth])
 
   return elapsed
